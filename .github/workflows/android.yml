@@ -5,6 +5,8 @@ on:
     paths:
       - 'android/**'
       - 'index.html'
+      - 'sampler.js'
+      - 'tests/**'
       - 'icon.svg'
       - 'manifest.webmanifest'
       - '.github/workflows/android.yml'
