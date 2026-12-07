@@ -5,6 +5,8 @@ on:
     paths:
       - 'android/**'
       - 'index.html'
+      - 'sampler.js'
+      - 'tests/**'
       - 'icon.svg'
       - 'manifest.webmanifest'
       - '.github/workflows/android.yml'
@@ -23,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test camera sample quality
+        run: node --test tests/sampler.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
