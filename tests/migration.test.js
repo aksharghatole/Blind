@@ -1,0 +1,21 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+test('inline scripts parse',()=>{
+ for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
+});
+test('contrast repair meets selected threshold',()=>{
+ const names=['luminance','contrast','repairTextContrast'];
+ const context=vm.createContext({});
+ for(const name of names){
+  const start=html.indexOf('function '+name+'(');
+  assert.ok(start>=0,name);
+  const end=html.indexOf('\n',start);
+  const source=name==='repairTextContrast'?html.slice(start,html.indexOf('\nlet contrastSuggestion',start)):html.slice(start,end);
+  vm.runInContext(source,context);
+ }
+ assert.equal(vm.runInContext('contrast([0,0,0],[255,255,255])',context),21);
+ assert.ok(vm.runInContext('contrast(repairTextContrast([150,150,150],[255,255,255],4.5),[255,255,255])>=4.5',context));
+});
