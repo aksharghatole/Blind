@@ -39,6 +39,15 @@ test('stable reading gate accepts only after three similar samples',()=>{
  assert.equal(gate.push([98,115,148]),true);
 });
 
+test('slow colour drift cannot pass by staying close only to the previous sample',()=>{
+ const gate=createStabilityGate(3,18);
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([105,120,150]),false);
+ assert.equal(gate.push([120,120,150]),false);
+ assert.equal(gate.push([121,120,150]),false);
+ assert.equal(gate.push([122,120,150]),true);
+});
+
 test('a changing colour restarts the stability window',()=>{
  const gate=createStabilityGate(3,18);
  gate.push([90,120,150]);gate.push([92,118,149]);
