@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {analyzeRgba}=require('../sampler.js');
+const {analyzeRgba,createStabilityGate}=require('../sampler.js');
 const px=(r,g,b,a=255)=>[r,g,b,a];
 
 test('uniform opaque colour keeps the existing raw RGB value without a warning',()=>{
@@ -30,4 +30,36 @@ test('clipped highlights produce a glare warning',()=>{
 
 test('an entirely transparent area has no colour estimate',()=>{
  assert.equal(analyzeRgba(Uint8ClampedArray.from([...px(0,0,0,0),...px(255,255,255,0)])),null);
+});
+
+test('stable reading gate accepts only after three similar samples',()=>{
+ const gate=createStabilityGate(3,18);
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([95,117,152]),false);
+ assert.equal(gate.push([98,115,148]),true);
+});
+
+test('slow colour drift cannot pass by staying close only to the previous sample',()=>{
+ const gate=createStabilityGate(3,18);
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([105,120,150]),false);
+ assert.equal(gate.push([120,120,150]),false);
+ assert.equal(gate.push([121,120,150]),false);
+ assert.equal(gate.push([122,120,150]),true);
+});
+
+test('a changing colour restarts the stability window',()=>{
+ const gate=createStabilityGate(3,18);
+ gate.push([90,120,150]);gate.push([92,118,149]);
+ assert.equal(gate.push([130,120,150]),false);
+ assert.equal(gate.push([131,121,150]),false);
+ assert.equal(gate.push([132,122,151]),true);
+});
+
+test('reset clears a pending stable reading and invalid values are rejected',()=>{
+ const gate=createStabilityGate();
+ gate.push([90,120,150]);gate.reset();
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([NaN,120,150]),false);
 });

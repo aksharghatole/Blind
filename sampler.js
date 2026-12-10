@@ -11,6 +11,22 @@
     if(deviation>=40)warnings.push('Mixed colours in the sampling area. Try a smaller area or tap a more uniform spot.');
     return {rgb,deviation,warnings};
   }
-  const api={analyzeRgba};root.BlindSampleQuality=api;
+  function createStabilityGate(required=3,maxDelta=18){
+    if(!Number.isInteger(required)||required<2)throw new RangeError('required must be an integer of at least 2');
+    if(!Number.isFinite(maxDelta)||maxDelta<0)throw new RangeError('maxDelta must be a non-negative number');
+    let samples=[];
+    return {
+      push(rgb){
+        if(!Array.isArray(rgb)||rgb.length!==3||rgb.some(v=>!Number.isFinite(v)||v<0||v>255)){this.reset();return false}
+        const sample=rgb.slice();
+        if(samples.some(previous=>sample.some((value,index)=>Math.abs(value-previous[index])>maxDelta)))samples=[sample];
+        else samples.push(sample);
+        if(samples.length>required)samples.shift();
+        return samples.length>=required;
+      },
+      reset(){samples=[]}
+    };
+  }
+  const api={analyzeRgba,createStabilityGate};root.BlindSampleQuality=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis==='object'?globalThis:this);
