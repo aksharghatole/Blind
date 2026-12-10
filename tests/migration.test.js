@@ -22,3 +22,19 @@ test('contrast repair meets selected threshold',()=>{
  assert.equal(vm.runInContext('contrast([0,0,0],[255,255,255])',context),21);
  assert.ok(vm.runInContext('contrast(repairTextContrast([150,150,150],[255,255,255],4.5),[255,255,255])>=4.5',context));
 });
+
+test('palette parser validates and normalizes portable backups',()=>{
+ const start=html.indexOf('const MAX_BACKUP_LENGTH=');
+ const end=html.indexOf('function makePaletteBackup()',start);
+ assert.ok(start>=0&&end>start);
+ const context=vm.createContext({});
+ vm.runInContext(html.slice(start,end),context);
+ const parse=value=>vm.runInContext('parsePaletteBackup('+JSON.stringify(JSON.stringify(value))+')',context);
+ const valid={format:'colour-lens-palette',version:1,colours:[{hex:'#aabbcc',name:'Sample',date:''}]};
+ assert.equal(parse(valid)[0].hex,'#AABBCC');
+ assert.throws(()=>parse({...valid,version:2}));
+ assert.throws(()=>parse({...valid,colours:[{hex:'invalid',name:'Sample'}]}));
+});
+test('automatic speech requires accepted sample',()=>{
+ assert.ok(html.includes("if(accepted&&$('autoSpeak').checked)speakColour(true)"));
+});
