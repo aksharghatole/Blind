@@ -9,6 +9,9 @@ test('inline scripts parse',()=>{
 test('contrast repair meets selected threshold',()=>{
  const names=['luminance','contrast','repairTextContrast'];
  const context=vm.createContext({});
+ const linear=html.split('\n').find(line=>line.startsWith('const toLinear='));
+ assert.ok(linear,'sRGB lookup');
+ vm.runInContext(linear,context);
  for(const name of names){
   const start=html.indexOf('function '+name+'(');
   assert.ok(start>=0,name);
