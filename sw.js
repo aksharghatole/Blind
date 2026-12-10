@@ -1,4 +1,4 @@
-const CACHE='colour-lens-v4';
+const CACHE='colour-lens-v5';
 const FILES=['./','./index.html','./sampler.js','./manifest.webmanifest','./icon.svg'];
 const urls=new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
