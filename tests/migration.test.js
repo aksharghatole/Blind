@@ -57,3 +57,23 @@ test('editing backup text invalidates an outstanding file import',async()=>{
  await pending;
  assert.equal(elements.backupText.value,'newer manual edit');
 });
+
+test('older failed palette import cannot replace newer import feedback',async()=>{
+ const elements={backupText:{value:'',addEventListener(){}},paletteImport:{}};
+ const messages=[];
+ const context=vm.createContext({$:id=>elements[id],MAX_BACKUP_LENGTH:1000000,
+  parsePaletteBackup:()=>[{hex:'#AABBCC'}],backupStatus:t=>messages.push(t)});
+ const start=html.indexOf('let importVersion=0;');
+ vm.runInContext(html.slice(start,html.indexOf('const backupStatus=',start)),context);
+ const handler=html.split('\n').find(line=>line.trim().startsWith("$('paletteImport').onchange="));
+ assert.ok(handler);
+ vm.runInContext(handler,context);
+ let rejectOld;
+ const old=elements.paletteImport.onchange({target:{files:[{size:10,text:()=>new Promise((resolve,reject)=>{rejectOld=reject})}]}});
+ await elements.paletteImport.onchange({target:{files:[{size:10,text:async()=> 'new backup'}]}});
+ rejectOld(Error('old read failed'));
+ await old;
+ assert.equal(elements.backupText.value,'new backup');
+ assert.equal(messages.length,1);
+ assert.match(messages[0],/^Loaded 1 colours/);
+});
