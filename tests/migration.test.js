@@ -38,3 +38,22 @@ test('palette parser validates and normalizes portable backups',()=>{
 test('automatic speech requires accepted sample',()=>{
  assert.ok(html.includes("if(accepted&&$('autoSpeak').checked)speakColour(true)"));
 });
+
+test('editing backup text invalidates an outstanding file import',async()=>{
+ const elements={backupText:{value:'original',addEventListener(type,fn){this.edit=fn}},paletteImport:{}};
+ const context=vm.createContext({$:id=>elements[id],MAX_BACKUP_LENGTH:1000000,
+  parsePaletteBackup:()=>[{hex:'#AABBCC'}],backupStatus:()=>{}});
+ const start=html.indexOf('let importVersion=0;');
+ const end=html.indexOf('const backupStatus=',start);
+ vm.runInContext(html.slice(start,end),context);
+ const handler=html.split('\n').find(line=>line.trim().startsWith("$('paletteImport').onchange="));
+ assert.ok(handler);
+ vm.runInContext(handler,context);
+ let resolve;
+ const pending=elements.paletteImport.onchange({target:{files:[{size:10,text:()=>new Promise(r=>{resolve=r})}]}});
+ elements.backupText.value='newer manual edit';
+ elements.backupText.edit();
+ resolve('older file contents');
+ await pending;
+ assert.equal(elements.backupText.value,'newer manual edit');
+});
