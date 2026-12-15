@@ -68,6 +68,8 @@ function move(e){if(!rect||mode==='none')return;let b=canvas.getBoundingClientRe
 canvas.onpointerdown=e=>{if(mode!=='none'){canvas.setPointerCapture(e.pointerId);move(e)}};canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))move(e)};canvas.onkeydown=e=>{if(!rect||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();point.x=Math.max(0,Math.min(1,point.x+({ArrowLeft:-.01,ArrowRight:.01}[e.key]||0)));point.y=Math.max(0,Math.min(1,point.y+({ArrowUp:-.01,ArrowDown:.01}[e.key]||0)));cross();sample()};$('center').onclick=()=>{point={x:.5,y:.5};cross();sample()};$('sample').onchange=sample;new ResizeObserver(()=>{if(mode!=='none')draw()}).observe(canvas);
 $('picker').oninput=e=>{let v=e.target.value;if(mode==='camera')freeze();show(fromHex(v));status('Manual colour selected.')};$('lookup').onclick=()=>{let v=$('manualHex').value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{3}$/i.test(v))v='#'+v.slice(1).split('').map(x=>x+x).join('');if(!/^#[0-9a-f]{6}$/i.test(v)){status('Enter a valid HEX colour, e.g. #40A0C0.');return}if(mode==='camera')freeze();show(fromHex(v));status('Manual colour identified.')};$('manualHex').onkeydown=e=>{if(e.key==='Enter')$('lookup').click()};
 async function copy(t,notify=status){try{if(window.BlindNative){BlindNative.copyText(t);notify('Copied to clipboard.');return}if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(t);else{let a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=document.execCommand('copy');a.remove();if(!ok)throw Error()}notify('Copied to clipboard.')}catch(e){notify('Clipboard unavailable. Select the value manually.')}}document.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{if(requireSample())copy($(b.dataset.code).textContent)});$('copyAll').onclick=()=>requireSample()&&copy(`${currentName}\nHEX: ${$('hex').textContent}\nRGB: ${$('rgb').textContent}\nHSL: ${$('hsl').textContent}\nCMYK: ${$('cmyk').textContent}`);
+let importVersion=0;
+$('backupText').addEventListener('input',()=>{importVersion++});
 const backupStatus=t=>$('backupStatus').textContent=t;
 const MAX_BACKUP_LENGTH=1000000,MAX_BACKUP_COLOURS=5000;
 function backupEntry(v){
@@ -88,6 +90,7 @@ function makePaletteBackup(){
  return text;
 }
 $('makeBackup').onclick=()=>{
+ importVersion++;
  try{
   const text=makePaletteBackup();
   $('backupText').value=text;backupStatus('Backup created. Copy the text and keep it somewhere safe.');
@@ -95,6 +98,7 @@ $('makeBackup').onclick=()=>{
 };
 $('copyBackup').onclick=()=>{const t=$('backupText').value;if(!t.trim()){backupStatus('Create or paste a backup first.');return}copy(t,backupStatus)};
 $('restoreBackup').onclick=()=>{
+ importVersion++;
  try{
   const text=$('backupText').value.trim();
   const incoming=parsePaletteBackup(text);
@@ -116,7 +120,6 @@ if(!window.BlindNative){
  $('downloadPalette').onclick=()=>{try{const url=URL.createObjectURL(paletteFile()),a=document.createElement('a');a.href=url;a.download='blind-palette.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);backupStatus('JSON backup created.')}catch(e){backupStatus(e.message)}};
  $('sharePalette').hidden=typeof navigator.share!=='function'||typeof navigator.canShare!=='function';
  $('sharePalette').onclick=async()=>{try{const files=[paletteFile()];if(!navigator.canShare({files})){backupStatus('File sharing unavailable. Download JSON instead.');return}await navigator.share({files,title:'Blind palette'});backupStatus('Share completed.')}catch(e){if(e.name!=='AbortError')backupStatus('Could not share. Download JSON instead.')}};
- let importVersion=0;
  $('paletteImport').onchange=async e=>{const version=++importVersion,file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>MAX_BACKUP_LENGTH*4)throw Error('Backup file is too large.');const text=await file.text();if(version!==importVersion)return;const entries=parsePaletteBackup(text);$('backupText').value=text;backupStatus('Loaded '+entries.length+' colours for review. Press Restore colours to merge.')}catch(e){if(version===importVersion)backupStatus('Could not open backup: '+e.message+' Existing colours unchanged.')}};
 }
 
