@@ -115,3 +115,14 @@ test('direct centre sampling cannot reuse old camera pixels after frame loss',as
  assert.equal(f.get('hex').textContent,'—');
  assert.equal(f.run('sampleValid'),false);
 });
+test('stability waiting frames do not interrupt an already accepted announcement',async()=>{
+ const f=fixture();f.get('stableReading').checked=true;f.get('autoSpeak').checked=true;
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ for(const time of [1000,2000,3000])f.frames.shift()(time);
+ assert.equal(f.get('hex').textContent,'#B44650');
+ assert.notEqual(f.speech.at(-1),'cancelled');
+ const count=f.speech.length;
+ f.frames.shift()(4000);
+ assert.equal(f.speech.length,count);
+ assert.match(f.get('sampleQuality').textContent,/previous reading/);
+});
