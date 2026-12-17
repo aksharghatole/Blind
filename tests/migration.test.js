@@ -77,3 +77,19 @@ test('older failed palette import cannot replace newer import feedback',async()=
  assert.equal(messages.length,1);
  assert.match(messages[0],/^Loaded 1 colours/);
 });
+
+test('complete RGB queries preserve channel order and exact values',()=>{
+ const start=html.indexOf("const query=$('savedSearch')");
+ const end=html.indexOf(";$('noMatches')",start);
+ assert.ok(start>=0&&end>start);
+ const saved=[{name:'Orange',hex:'#FF8000'},{name:'Blue',hex:'#0080FF'},{name:'Dark',hex:'#0F0800'}];
+ const search=value=>vm.runInNewContext(html.slice(start,end)+';results.map(x=>x.v.hex).join(",")',{
+  $:()=>({value}),saved,fromHex:hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16))
+ });
+ assert.equal(search('rgb(255, 128, 0)'),'#FF8000');
+ assert.equal(search('0 128 255'),'#0080FF');
+ assert.equal(search('15, 8, 0'),'#0F0800');
+ assert.equal(search('256, 128, 0'),'');
+ assert.equal(search('orange'),'#FF8000');
+ assert.equal(search('#0080ff'),'#0080FF');
+});
