@@ -93,3 +93,38 @@ test('complete RGB queries preserve channel order and exact values',()=>{
  assert.equal(search('orange'),'#FF8000');
  assert.equal(search('#0080ff'),'#0080FF');
 });
+
+test('CSV export reports download failures and releases temporary resources',()=>{
+ const start=html.indexOf("$('export').onclick=");
+ const end=html.indexOf("\n$('extract').onclick=",start);
+ assert.ok(start>=0&&end>start,'CSV handler exists');
+ const handler=html.slice(start,end);
+ const saved=[{name:'Blue',hex:'#0080FF',date:''}];
+ function run(options={}){
+  const messages=[],releases=[],links=[];
+  let clicks=0;
+  const element={};
+  const anchor=()=>({href:'',download:'',remove(){},click(){clicks++;if(options.failClick)throw Error('download blocked')}});
+  const context=vm.createContext({
+   $:()=>element,saved,status:message=>messages.push(message),fromHex:()=>[0,128,255],
+   window:options.native?{BlindNative:{exportCsv(){throw Error('native blocked')}}}:{},
+   BlindNative:{exportCsv(){throw Error('native blocked')}},
+   Blob:class Blob{},
+   URL:{createObjectURL(){if(options.failURL)throw Error('object URL blocked');return 'blob:palette'},revokeObjectURL:url=>releases.push(url)},
+   document:{createElement:()=>anchor(),body:{append:link=>links.push(link)}},
+   setTimeout:fn=>fn()
+  });
+  vm.runInContext(handler,context);element.onclick();
+  return {messages,releases,links,clicks};
+ }
+ assert.match(run({failURL:true}).messages[0],/Could not start CSV download/);
+ const clickFailed=run({failClick:true});
+ assert.match(clickFailed.messages[0],/Could not start CSV download/);
+ assert.equal(clickFailed.releases.length,1);
+ const nativeFailed=run({native:true});
+ assert.match(nativeFailed.messages[0],/Could not request CSV export/);
+ const ok=run();
+ assert.equal(ok.clicks,1);
+ assert.match(ok.messages[0],/CSV download requested/);
+ assert.equal(ok.releases.length,1);
+});
