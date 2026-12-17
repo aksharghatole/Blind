@@ -1,0 +1,6 @@
+# Blind development guide
+
+Privacy-first color assistant (web/PWA and Android Java shell with local WebView). Keep camera/photo pixels, samples, saved palettes and clothing data local. Preserve raw HEX/RGB/HSL when simulating vision; distinguish adjusted estimates; no medical or safety-critical accuracy claims. Follow android/README.md and .github/workflows/android.yml for build/validation; test web sampling with synthetic images and speech stubs, camera lifecycle, offline behavior and Android APK. Record physical-camera/TalkBack validation separately; never infer it from CI.
+
+## Execution
+Read open issues and scoped PRs. Prioritize P0, P1, P2, P3, taking one unblocked issue that is still needed. Fix failing checks first; merge only eligible PRs after checks and review requirements pass, then refresh main and continue implementing. Use an isolated branch and link the issue in the PR. Do not stop at discovery, a merge alone, or a pending CI run; pursue non-overlapping work in this repository. Prefer substantive features, stability fixes and regression tests over reporting or speculative documentation. Do not touch other repositories, change hosting or add paid dependencies. Verify commit SHA, PR head and actual check state. Maintain a small actionable backlog; avoid duplicate issues and never claim untested behavior.
