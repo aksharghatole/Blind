@@ -1,0 +1,117 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const html = fs.readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
+const sampleQuality = require('../sampler.js');
+
+// Execute the actual inline app in a minimal deterministic DOM. Camera, photo, canvas
+// pixels and speech are synthetic; this is not a physical-device test.
+function fixture(){
+ const ids=new Map(), speech=[], stopped=[], frames=[];
+ let pixels=new Uint8ClampedArray([180,70,80,255]), resolveCamera, rejectCamera, resolvePhoto;
+ const context2d={clearRect(){},fillRect(){},drawImage(){},getImageData(){return {data:pixels}}};
+ function element(){
+  return {textContent:'',value:'',style:{},hidden:false,checked:false,children:[],
+   append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},
+   setAttribute(){}, addEventListener(){},getContext(){return context2d},focus(){},click(){return this.onclick?.()},
+   getBoundingClientRect(){return {width:100,height:100,left:0,top:0}},width:100,height:100};
+ }
+ function get(id){if(!ids.has(id))ids.set(id,element());return ids.get(id)}
+ Object.assign(get('video'),{videoWidth:100,videoHeight:100,readyState:2,play:async()=>{},pause(){}});
+ get('sample').value='1';get('rate').value='500';get('contrastFg').value='#000000';
+ get('contrastBg').value='#FFFFFF';get('contrastTarget').value='4.5';
+ const document={getElementById:get,createElement:element,querySelectorAll:()=>[],addEventListener(){},hidden:false};
+ const track={stop(){stopped.push(true)},getCapabilities:()=>({})};
+ const stream={getTracks:()=>[track],getVideoTracks:()=>[track]};
+ const native={speak(t){speech.push(t)},stopSpeech(){speech.push('cancelled')}};
+ const ctx=vm.createContext({document,navigator:{mediaDevices:{getUserMedia:()=>new Promise((resolve,reject)=>{resolveCamera=resolve;rejectCamera=reject})}},
+  window:{addEventListener(){},BlindNative:native},BlindNative:native,BlindSampleQuality:sampleQuality,
+  localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame(fn){frames.push(fn);return frames.length},
+  cancelAnimationFrame(){},devicePixelRatio:1,URL:{createObjectURL:()=> 'blob:photo',revokeObjectURL(){}},
+  Image:class{constructor(){this.naturalWidth=this.naturalHeight=100}decode(){return new Promise(r=>resolvePhoto=r)}},
+  console,Date
+ });
+ for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)){
+  if(match[1].includes('serviceWorker.register'))continue;
+  vm.runInContext(match[1],ctx);
+ }
+ return {get,speech,stopped,frames,ctx,setPixels:v=>pixels=new Uint8ClampedArray(v),
+  resolveCamera:()=>resolveCamera(stream),denyCamera:()=>rejectCamera(Object.assign(Error('denied'),{name:'NotAllowedError'})),
+  resolvePhoto:()=>resolvePhoto(),run:s=>vm.runInContext(s,ctx)};
+}
+test('camera permission denial clears previous readings and blocks speech and garment capture',async()=>{
+ const f=fixture();
+ f.get('manualHex').value='#112233';f.get('lookup').onclick();
+ assert.equal(f.get('hex').textContent,'#112233');
+ f.get('setGarmentA').onclick();
+ const oldGarment=f.get('garmentALabel').textContent;
+ const request=f.get('camera').onclick();
+ assert.equal(f.get('hex').textContent,'—');
+ assert.equal(f.get('assistOriginalLabel').textContent,'—');
+ f.denyCamera();await request;
+ const count=f.speech.length;
+ f.get('speak').onclick();f.get('assistSpeak').onclick();f.get('setGarmentB').onclick();
+ assert.equal(f.speech.length,count);
+ assert.equal(f.get('garmentALabel').textContent,oldGarment);
+ assert.equal(f.get('garmentBLabel').textContent,'Not selected');
+});
+test('manual lookup cancels pending camera and photo rather than being overwritten',async()=>{
+ const f=fixture();
+ const camera=f.get('camera').onclick();
+ f.get('manualHex').value='#123456';f.get('lookup').onclick();
+ f.resolveCamera();await camera;
+ assert.equal(f.stopped.length,1);
+ assert.equal(f.get('hex').textContent,'#123456');
+ assert.equal(f.run('mode'),'none');
+ const photo=f.get('photo').onchange({target:{files:[{}]}});
+ f.get('manualHex').value='#ABCDEF';f.get('lookup').onclick();
+ f.resolvePhoto();await photo;
+ assert.equal(f.get('hex').textContent,'#ABCDEF');
+ assert.equal(f.run('mode'),'none');
+});
+test('transparent photo invalidates reading and same RGB later renders again',async()=>{
+ const f=fixture();
+ const photo=f.get('photo').onchange({target:{files:[{}]}});f.resolvePhoto();await photo;
+ assert.equal(f.get('hex').textContent,'#B44650');
+ f.setPixels([0,0,0,0]);f.get('center').onclick();
+ assert.equal(f.get('hex').textContent,'—');
+ assert.match(f.get('status').textContent,/Transparent/);
+ const count=f.speech.length;f.get('speak').onclick();assert.equal(f.speech.length,count);
+ f.setPixels([180,70,80,255]);f.get('center').onclick();
+ assert.equal(f.get('hex').textContent,'#B44650');
+ assert.equal(f.run('sampleValid'),true);
+});
+test('camera frame loss cannot freeze or sample prior source pixels',async()=>{
+ const f=fixture();
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ f.frames.shift()(1000);assert.equal(f.get('hex').textContent,'#B44650');
+ f.get('video').readyState=1;f.frames.shift()(2000);
+ assert.equal(f.get('hex').textContent,'—');
+ assert.match(f.get('sampleQuality').textContent,/Waiting for a camera frame/);
+ f.get('freeze').onclick();
+ assert.equal(f.run('mode'),'camera');
+ f.get('manualHex').value='#AABBCC';f.get('lookup').onclick();
+ assert.equal(f.run('mode'),'none');
+ assert.equal(f.get('hex').textContent,'#AABBCC');
+ assert.equal(f.get('sampleQuality').textContent,'');
+});
+test('stop camera clears sample without clearing captured garment colours',async()=>{
+ const f=fixture();
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ f.frames.shift()(1000);
+ f.get('setGarmentA').onclick();const garment=f.get('garmentALabel').textContent;
+ await f.get('camera').onclick();
+ assert.equal(f.get('hex').textContent,'—');
+ assert.equal(f.get('garmentALabel').textContent,garment);
+ assert.equal(f.stopped.length,1);
+ f.get('setGarmentB').onclick();assert.equal(f.get('garmentBLabel').textContent,'Not selected');
+});
+test('direct centre sampling cannot reuse old camera pixels after frame loss',async()=>{
+ const f=fixture();
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;f.frames.shift()(1000);
+ f.get('video').readyState=1;f.get('center').onclick();
+ assert.equal(f.get('hex').textContent,'—');
+ assert.equal(f.run('sampleValid'),false);
+});
