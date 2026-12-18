@@ -63,3 +63,13 @@ test('reset clears a pending stable reading and invalid values are rejected',()=
  assert.equal(gate.push([90,120,150]),false);
  assert.equal(gate.push([NaN,120,150]),false);
 });
+
+
+test('an incomplete RGB array invalidates the current stability streak',()=>{
+ const gate=createStabilityGate(2,18);
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([90,,150]),false);
+ assert.equal(gate.push(Array(3)),false);
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([90,120,150]),true);
+});
