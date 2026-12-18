@@ -17,7 +17,7 @@
     let samples=[];
     return {
       push(rgb){
-        if(!Array.isArray(rgb)||rgb.length!==3||rgb.some(v=>!Number.isFinite(v)||v<0||v>255)){this.reset();return false}
+        if(!Array.isArray(rgb)||rgb.length!==3||[rgb[0],rgb[1],rgb[2]].some(v=>!Number.isFinite(v)||v<0||v>255)){this.reset();return false}
         const sample=rgb.slice();
         if(samples.some(previous=>sample.some((value,index)=>Math.abs(value-previous[index])>maxDelta)))samples=[sample];
         else samples.push(sample);
