@@ -73,3 +73,9 @@ test('an incomplete RGB array invalidates the current stability streak',()=>{
  assert.equal(gate.push([90,120,150]),false);
  assert.equal(gate.push([90,120,150]),true);
 });
+
+
+test('malformed channel values cannot produce a colour estimate',()=>{
+ for(const value of [[90,,150,255],[90,NaN,150,255],[90,120,256,255],[90,120,150,-1],[90,120,150,1.5]])assert.equal(analyzeRgba(value),null);
+ assert.deepEqual(analyzeRgba([90,120,150,255]).rgb,[90,120,150]);
+});
