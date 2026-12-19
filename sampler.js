@@ -1,6 +1,7 @@
 (function(root){
   function analyzeRgba(data){
     if(!data||!Number.isInteger(data.length)||data.length%4!==0)return null;
+    if(!(data instanceof Uint8ClampedArray)&&!(data instanceof Uint8Array)){for(let i=0;i<data.length;i++)if(!Number.isInteger(data[i])||data[i]<0||data[i]>255)return null;}
     let total=0,dark=0,clipped=0;const sum=[0,0,0];
     for(let i=0;i+3<data.length;i+=4){const a=data[i+3]/255;if(!a)continue;const r=data[i],g=data[i+1],b=data[i+2];sum[0]+=r*a;sum[1]+=g*a;sum[2]+=b*a;total+=a;const luminance=.2126*r+.7152*g+.0722*b;if(luminance<=28)dark+=a;if(Math.max(r,g,b)>=250)clipped+=a;}
     if(!total)return null;
