@@ -38,7 +38,7 @@ function fixture(){
   vm.runInContext(match[1],ctx);
  }
  return {get,speech,stopped,frames,ctx,setPixels:v=>pixels=new Uint8ClampedArray(v),
-  resolveCamera:()=>resolveCamera(stream),denyCamera:()=>rejectCamera(Object.assign(Error('denied'),{name:'NotAllowedError'})),
+  track,resolveCamera:()=>resolveCamera(stream),denyCamera:()=>rejectCamera(Object.assign(Error('denied'),{name:'NotAllowedError'})),
   resolvePhoto:()=>resolvePhoto(),run:s=>vm.runInContext(s,ctx)};
 }
 test('camera permission denial clears previous readings and blocks speech and garment capture',async()=>{
@@ -125,4 +125,17 @@ test('stability waiting frames do not interrupt an already accepted announcement
  f.frames.shift()(4000);
  assert.equal(f.speech.length,count);
  assert.match(f.get('sampleQuality').textContent,/previous reading/);
+});
+
+
+test('late flashlight completion cannot modify a stopped camera or manual lookup',async()=>{
+ const f=fixture();let resolveTorch,requests=0;
+ f.track.getCapabilities=()=>({torch:true});f.track.applyConstraints=()=>{requests++;return new Promise(resolve=>resolveTorch=resolve)};
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ const pending=f.get('torch').onclick();assert.equal(f.get('torch').disabled,true);
+ await f.get('torch').onclick();assert.equal(requests,1);
+ f.get('manualHex').value='#123456';f.get('lookup').onclick();
+ resolveTorch();await pending;
+ assert.equal(f.get('torch').textContent,'Flashlight off');assert.equal(f.get('torch').disabled,false);
+ assert.equal(f.get('torch').hidden,true);assert.equal(f.get('hex').textContent,'#123456');assert.equal(f.run('torchOn'),false);
 });
