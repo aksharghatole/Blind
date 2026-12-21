@@ -10,7 +10,7 @@ const sampleQuality = require('../sampler.js');
 // pixels and speech are synthetic; this is not a physical-device test.
 function fixture(){
  const ids=new Map(), speech=[], stopped=[], frames=[];
- let pixels=new Uint8ClampedArray([180,70,80,255]), resolveCamera, rejectCamera, resolvePhoto;
+ let pixels=new Uint8ClampedArray([180,70,80,255]), resolveCamera, rejectCamera, resolvePhoto;const trackListeners={};
  const context2d={clearRect(){},fillRect(){},drawImage(){},getImageData(){return {data:pixels}}};
  function element(){
   return {textContent:'',value:'',style:{},hidden:false,checked:false,children:[],
@@ -23,7 +23,7 @@ function fixture(){
  get('sample').value='1';get('rate').value='500';get('contrastFg').value='#000000';
  get('contrastBg').value='#FFFFFF';get('contrastTarget').value='4.5';
  const document={getElementById:get,createElement:element,querySelectorAll:()=>[],addEventListener(){},hidden:false};
- const track={stop(){stopped.push(true)},addEventListener(){},getCapabilities:()=>({})};
+ const track={stop(){stopped.push(true)},addEventListener(type,fn){(trackListeners[type]??=[]).push(fn)},getCapabilities:()=>({})};
  const stream={getTracks:()=>[track],getVideoTracks:()=>[track]};
  const native={speak(t){speech.push(t)},stopSpeech(){speech.push('cancelled')}};
  const ctx=vm.createContext({document,navigator:{mediaDevices:{getUserMedia:()=>new Promise((resolve,reject)=>{resolveCamera=resolve;rejectCamera=reject})}},
@@ -38,7 +38,7 @@ function fixture(){
   vm.runInContext(match[1],ctx);
  }
  return {get,speech,stopped,frames,ctx,setPixels:v=>pixels=new Uint8ClampedArray(v),
-  track,resolveCamera:()=>resolveCamera(stream),denyCamera:()=>rejectCamera(Object.assign(Error('denied'),{name:'NotAllowedError'})),
+  track,endCamera:()=>{for(const fn of trackListeners.ended||[])fn()},resolveCamera:()=>resolveCamera(stream),denyCamera:()=>rejectCamera(Object.assign(Error('denied'),{name:'NotAllowedError'})),
   resolvePhoto:()=>resolvePhoto(),run:s=>vm.runInContext(s,ctx)};
 }
 test('camera permission denial clears previous readings and blocks speech and garment capture',async()=>{
@@ -108,6 +108,21 @@ test('stop camera clears sample without clearing captured garment colours',async
  assert.equal(f.stopped.length,1);
  f.get('setGarmentB').onclick();assert.equal(f.get('garmentBLabel').textContent,'Not selected');
 });
+
+test('unexpected camera track end clears the active sample and preserves captured garments',async()=>{
+ const f=fixture();
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ f.frames.shift()(1000);
+ assert.equal(f.get('hex').textContent,'#B44650');
+ f.get('setGarmentA').onclick();const garment=f.get('garmentALabel').textContent;
+ f.endCamera();
+ assert.equal(f.run('mode'),'none');
+ assert.equal(f.get('hex').textContent,'—');
+ assert.match(f.get('sampleQuality').textContent,/source ended/);
+ assert.equal(f.get('garmentALabel').textContent,garment);
+ assert.equal(f.get('camera').textContent,'Open camera');
+});
+
 test('direct centre sampling cannot reuse old camera pixels after frame loss',async()=>{
  const f=fixture();
  const camera=f.get('camera').onclick();f.resolveCamera();await camera;f.frames.shift()(1000);
