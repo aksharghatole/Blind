@@ -154,3 +154,27 @@ test('late flashlight completion cannot modify a stopped camera or manual lookup
  assert.equal(f.get('torch').textContent,'Flashlight off');assert.equal(f.get('torch').disabled,false);
  assert.equal(f.get('torch').hidden,true);assert.equal(f.get('hex').textContent,'#123456');assert.equal(f.run('torchOn'),false);
 });
+
+test('neutral reference calibration is displayed separately and resets when the camera stops',async()=>{
+ const f=fixture();f.setPixels([110,120,115,255]);
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;f.frames.shift()(1000);
+ f.get('calibrateNeutral').onclick();
+ assert.equal(f.get('calibrationResult').hidden,false);
+ assert.equal(f.get('calibratedHex').textContent,'#808080');
+ assert.equal(f.get('hex').textContent,'#6E7873');
+ f.setPixels([80,90,100,255]);f.get('center').onclick();
+ assert.equal(f.get('hex').textContent,'#505A64');
+ assert.equal(f.get('calibratedHex').textContent,'#5D606F');
+ await f.get('camera').onclick();
+ assert.equal(f.get('calibrationResult').hidden,true);
+ assert.equal(f.get('resetCalibration').disabled,true);
+});
+
+test('neutral reference calibration rejects a strongly coloured live sample',async()=>{
+ const f=fixture();f.setPixels([180,70,80,255]);
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;f.frames.shift()(1000);
+ f.get('calibrateNeutral').onclick();
+ assert.equal(f.get('calibrationResult').hidden,true);
+ assert.match(f.get('status').textContent,/Reference rejected/);
+ await f.get('camera').onclick();
+});
