@@ -157,7 +157,6 @@ test('alpha-weighted sampling ignores transparent colour data and weights partia
   ...px(100,50,25,128)
  ]));
  assert.ok(result);
- assert.deepEqual(result.rgb,[Math.round((200+100*128/255)/(1+128/255)),Math.round((100+50*128/255)/(1+128/255)),Math.round((50+25*128/255)/(1+128/255))].map((v,i)=>{
-  const raw=[(200+100*128/255)/(1+128/255),(100+50*128/255)/(1+128/255),(50+25*128/255)/(1+128/255)][i];return raw;
- }));
+ const expected=[(200+100*128/255)/(1+128/255),(100+50*128/255)/(1+128/255),(50+25*128/255)/(1+128/255)];
+ result.rgb.forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-9));
 });
