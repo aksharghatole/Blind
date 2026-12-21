@@ -133,7 +133,8 @@ test('CSV export reports download failures and releases temporary resources',()=
 
 test('CSV export preserves Unicode and escapes quoted comma names while neutralizing spreadsheet formulas',()=>{
  const start=html.indexOf("$('export').onclick=");
- const end=html.indexOf("\\n$('extract').onclick=",start);
+ const end=html.indexOf("
+$('extract').onclick=",start);
  assert.ok(start>=0&&end>start,'CSV handler exists');
  const handler=html.slice(start,end);
  const saved=[
@@ -163,7 +164,8 @@ test('CSV export preserves Unicode and escapes quoted comma names while neutrali
 
 test('CSV export with an empty palette reports the empty state without creating a download',()=>{
  const start=html.indexOf("$('export').onclick=");
- const end=html.indexOf("\\n$('extract').onclick=",start);
+ const end=html.indexOf("
+$('extract').onclick=",start);
  assert.ok(start>=0&&end>start,'CSV handler exists');
  const messages=[],exportButton={};let downloads=0;
  const context=vm.createContext({
