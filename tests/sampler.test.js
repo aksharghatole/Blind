@@ -134,3 +134,29 @@ test('malformed calibration and sample inputs are rejected',()=>{
  assert.equal(applyNeutralCalibration([1,2,3],null),null);
  assert.equal(applyNeutralCalibration([1,2,3],{gains:[1,NaN,1]}),null);
 });
+
+
+test('neutral calibration enforces the documented neutral and gain boundaries',()=>{
+ // Channel spread of 24 is accepted; 25 is rejected.
+ assert.ok(calibrateNeutralReference([120,144,132],128));
+ assert.equal(calibrateNeutralReference([120,145,132],128),null);
+ // A channel at 35 and a channel at 245 are permitted; values outside are not.
+ assert.ok(calibrateNeutralReference([100,100,100],128)===null); // correction would exceed the gain cap
+ assert.ok(calibrateNeutralReference([196,196,196],160));
+ assert.equal(calibrateNeutralReference([34,34,34],128),null);
+ assert.equal(calibrateNeutralReference([246,246,246],128),null);
+ // Gain limits are inclusive and a target outside the supported range is rejected.
+ assert.ok(calibrateNeutralReference([160,160,160],128));
+ assert.equal(calibrateNeutralReference([100,100,100],80),null);
+});
+
+test('alpha-weighted sampling ignores transparent colour data and weights partial pixels',()=>{
+ const result=analyzeRgba(Uint8ClampedArray.from([
+  ...px(200,100,50,255),
+  ...px(0,0,0,0),
+  ...px(100,50,25,128)
+ ]));
+ assert.ok(result);
+ const expected=[(200+100*128/255)/(1+128/255),(100+50*128/255)/(1+128/255),(50+25*128/255)/(1+128/255)];
+ result.rgb.forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-9));
+});
