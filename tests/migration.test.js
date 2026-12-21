@@ -157,7 +157,7 @@ test('CSV export preserves Unicode and escapes quoted comma names while neutrali
   '"深蓝, ""晴天""",#0080FF,0,128,255,"2026-12-21T00:00:00Z"',
   '"\'=HYPERLINK(""https://example.test"")",#FF0000,255,0,0,"2026-12-21"',
   '"\'  +SUM(1,1)",#00FF00,0,255,0,"2026-12-20"'
- ].join('\\r\\n'));
+ ].join('\r\n'));
  assert.deepEqual(revoked,['blob:palette']);
 });
 
