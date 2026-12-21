@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {analyzeRgba,createStabilityGate,createSourceGuard}=require('../sampler.js');
+const {analyzeRgba,createStabilityGate,createSourceGuard,calibrateNeutralReference,applyNeutralCalibration}=require('../sampler.js');
 const px=(r,g,b,a=255)=>[r,g,b,a];
 
 test('uniform opaque colour keeps the existing raw RGB value without a warning',()=>{
@@ -101,4 +101,36 @@ test('source guard ignores unknown and malformed generation tokens',()=>{
  assert.equal(guard.isCurrent(0),false);
  assert.equal(guard.isCurrent('1'),false);
  assert.equal(guard.isCurrent(NaN),false);
+});
+
+test('neutral reference calibration accepts a bounded matte grey reference',()=>{
+ const calibration=calibrateNeutralReference([120,128,124],128);
+ assert.ok(calibration);
+ assert.deepEqual(calibration.reference,[120,128,124]);
+ assert.deepEqual(applyNeutralCalibration([100,80,60],calibration),[107,80,62]);
+});
+
+test('neutral reference calibration rejects coloured, dark and clipped references',()=>{
+ assert.equal(calibrateNeutralReference([120,160,120],128),null);
+ assert.equal(calibrateNeutralReference([20,22,21],128),null);
+ assert.equal(calibrateNeutralReference([250,250,250],128),null);
+});
+
+test('neutral reference calibration bounds correction gains and target range',()=>{
+ assert.equal(calibrateNeutralReference([100,100,100],128),null);
+ assert.equal(calibrateNeutralReference([128,128,128],255),null);
+ assert.equal(calibrateNeutralReference([128,128,128],128).gains.every(g=>g>=.8&&g<=1.25),true);
+});
+
+test('calibration returns a new estimate without mutating raw RGB values',()=>{
+ const raw=[80,100,120],calibration=calibrateNeutralReference([120,128,124],128);
+ const adjusted=applyNeutralCalibration(raw,calibration);
+ assert.deepEqual(raw,[80,100,120]);
+ assert.notDeepEqual(adjusted,raw);
+});
+
+test('malformed calibration and sample inputs are rejected',()=>{
+ assert.equal(applyNeutralCalibration([1,2],{gains:[1,1,1]}),null);
+ assert.equal(applyNeutralCalibration([1,2,3],null),null);
+ assert.equal(applyNeutralCalibration([1,2,3],{gains:[1,NaN,1]}),null);
 });
