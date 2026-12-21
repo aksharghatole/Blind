@@ -11,6 +11,8 @@ A privacy-first colour assistant for Android and the web.
 ## Web
 https://aksharghatole.github.io/Blind/
 
+Optional neutral-reference calibration is available during a live camera session. Point at a matte neutral grey or white reference under the same lighting and calibrate explicitly; unsuitable, clipped or strongly coloured samples are rejected. The approximate calibrated estimate is displayed separately while the original sampled HEX/RGB/HSL remains unchanged. Calibration is cleared when the camera session ends and is never applied automatically to photos. Lighting changes require a new calibration. This is a bounded visual aid, not a colour-accuracy guarantee.
+
 ## Android APK
 Open [Build Android APK](https://github.com/aksharghatole/Blind/actions/workflows/android.yml). After a successful run, download the Blind-Android-debug artifact, unzip it and install app-debug.apk on Android. If Android blocks installation, review the app source and grant install permission only to the trusted file manager used to open the APK. Debug signing is for testing only. See [Android build instructions](android/README.md).
 
