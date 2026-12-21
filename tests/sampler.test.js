@@ -160,3 +160,16 @@ test('alpha-weighted sampling ignores transparent colour data and weights partia
  const expected=[(200+100*128/255)/(1+128/255),(100+50*128/255)/(1+128/255),(50+25*128/255)/(1+128/255)];
  result.rgb.forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-9));
 });
+
+
+test('stable reading gate stays ready across a rolling window of steady frames',()=>{
+ const gate=createStabilityGate(3,18);
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([92,119,151]),false);
+ assert.equal(gate.push([94,118,152]),true);
+ assert.equal(gate.push([95,118,151]),true);
+ assert.equal(gate.push([96,117,152]),true);
+ assert.equal(gate.push([140,117,152]),false);
+ assert.equal(gate.push([141,118,152]),false);
+ assert.equal(gate.push([142,119,153]),true);
+});
