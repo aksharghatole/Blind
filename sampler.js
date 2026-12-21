@@ -29,6 +29,24 @@
       reset(){samples=[]}
     };
   }
+  // Build a bounded white-balance estimate from an explicitly selected matte neutral reference.
+  // The raw camera sample is never mutated; callers must label corrected values separately.
+  function calibrateNeutralReference(rgb,target=128){
+    if(!Array.isArray(rgb)||rgb.length!==3||rgb.some(v=>!Number.isFinite(v)||v<0||v>255))return null;
+    if(!Number.isInteger(target)||target<96||target>240)return null;
+    const [r,g,b]=rgb;
+    if(Math.max(r,g,b)-Math.min(r,g,b)>24)return null;
+    if(Math.min(r,g,b)<35||Math.max(r,g,b)>245)return null;
+    const gains=rgb.map(v=>target/v);
+    if(gains.some(gain=>gain<0.8||gain>1.25))return null;
+    return {gains,target,reference:rgb.slice()};
+  }
+  function applyNeutralCalibration(rgb,calibration){
+    if(!Array.isArray(rgb)||rgb.length!==3||rgb.some(v=>!Number.isFinite(v)||v<0||v>255))return null;
+    if(!calibration||!Array.isArray(calibration.gains)||calibration.gains.length!==3||
+      calibration.gains.some(gain=>!Number.isFinite(gain)||gain<0.8||gain>1.25))return null;
+    return rgb.map((value,index)=>Math.max(0,Math.min(255,Math.round(value*calibration.gains[index]))));
+  }
   function createSourceGuard(){
     let generation=0;
     return {
@@ -37,6 +55,6 @@
       isCurrent(token){return Number.isInteger(token)&&token>0&&token===generation}
     };
   }
-  const api={analyzeRgba,createStabilityGate,createSourceGuard};root.BlindSampleQuality=api;
+  const api={analyzeRgba,createStabilityGate,createSourceGuard,calibrateNeutralReference,applyNeutralCalibration};root.BlindSampleQuality=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis==='object'?globalThis:this);
