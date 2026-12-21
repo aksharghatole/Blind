@@ -130,6 +130,7 @@ test('CSV export reports download failures and releases temporary resources',()=
 });
 
 
+
 test('CSV export preserves Unicode and escapes quoted comma names while neutralizing spreadsheet formulas',()=>{
  const start=html.indexOf("$('export').onclick=");
  const end=html.indexOf("\\n$('extract').onclick=",start);
@@ -140,19 +141,16 @@ test('CSV export preserves Unicode and escapes quoted comma names while neutrali
   {name:'=HYPERLINK("https://example.test")',hex:'#FF0000',date:'2026-12-21'},
   {name:'  +SUM(1,1)',hex:'#00FF00',date:'2026-12-20'}
  ];
- let csv='',clicked=0,revoked=[];
+ let csv='',clicked=0;const revoked=[],exportButton={};
  const context=vm.createContext({
-  $:()=>({}),saved,status(){},
+  $:id=>id==='export'?exportButton:{},saved,status(){},
   fromHex:hex=>hex.slice(1).match(/../g).map(v=>parseInt(v,16)),
   window:{},Blob:class{constructor(parts){csv=parts.join('')}},
   URL:{createObjectURL:()=> 'blob:palette',revokeObjectURL:url=>revoked.push(url)},
   document:{createElement:()=>({click(){clicked++},remove(){}}),body:{append(){}}},
   setTimeout:fn=>fn()
  });
- vm.runInContext(handler,context);context.$=()=>({});vm.runInContext("void 0",context);
- // The extracted handler closes over the same VM global bindings.
- const run=vm.runInContext('(function(){'+handler+'})',context);
- run.call(context);
+ vm.runInContext(handler,context);exportButton.onclick();
  assert.equal(clicked,1);
  assert.equal(csv,[
   'Name,HEX,Red,Green,Blue,Date',
@@ -167,15 +165,14 @@ test('CSV export with an empty palette reports the empty state without creating 
  const start=html.indexOf("$('export').onclick=");
  const end=html.indexOf("\\n$('extract').onclick=",start);
  assert.ok(start>=0&&end>start,'CSV handler exists');
- const messages=[];let downloads=0;
+ const messages=[],exportButton={};let downloads=0;
  const context=vm.createContext({
-  $:()=>({}),saved:[],status:message=>messages.push(message),
+  $:id=>id==='export'?exportButton:{},saved:[],status:message=>messages.push(message),
   URL:{createObjectURL(){downloads++;return 'blob:unused'}},
   document:{createElement(){downloads++;return {click(){downloads++}}}},
   Blob:class{constructor(){downloads++}}
  });
- const handler=html.slice(start,end);
- vm.runInContext('(function(){'+handler+'})()',context);
+ vm.runInContext(html.slice(start,end),context);exportButton.onclick();
  assert.deepEqual(messages,['No saved colours to export.']);
  assert.equal(downloads,0);
 });
