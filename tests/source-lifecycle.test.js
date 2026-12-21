@@ -23,7 +23,7 @@ function fixture(){
  get('sample').value='1';get('rate').value='500';get('contrastFg').value='#000000';
  get('contrastBg').value='#FFFFFF';get('contrastTarget').value='4.5';
  const document={getElementById:get,createElement:element,querySelectorAll:()=>[],addEventListener(){},hidden:false};
- const track={stop(){stopped.push(true)},getCapabilities:()=>({})};
+ const track={stop(){stopped.push(true)},addEventListener(){},getCapabilities:()=>({})};
  const stream={getTracks:()=>[track],getVideoTracks:()=>[track]};
  const native={speak(t){speech.push(t)},stopSpeech(){speech.push('cancelled')}};
  const ctx=vm.createContext({document,navigator:{mediaDevices:{getUserMedia:()=>new Promise((resolve,reject)=>{resolveCamera=resolve;rejectCamera=reject})}},
