@@ -29,6 +29,14 @@
       reset(){samples=[]}
     };
   }
-  const api={analyzeRgba,createStabilityGate};root.BlindSampleQuality=api;
+  function createSourceGuard(){
+    let generation=0;
+    return {
+      begin(){return ++generation},
+      invalidate(){return ++generation},
+      isCurrent(token){return Number.isInteger(token)&&token>0&&token===generation}
+    };
+  }
+  const api={analyzeRgba,createStabilityGate,createSourceGuard};root.BlindSampleQuality=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis==='object'?globalThis:this);

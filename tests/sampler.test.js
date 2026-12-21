@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {analyzeRgba,createStabilityGate}=require('../sampler.js');
+const {analyzeRgba,createStabilityGate,createSourceGuard}=require('../sampler.js');
 const px=(r,g,b,a=255)=>[r,g,b,a];
 
 test('uniform opaque colour keeps the existing raw RGB value without a warning',()=>{
@@ -78,4 +78,27 @@ test('an incomplete RGB array invalidates the current stability streak',()=>{
 test('malformed channel values cannot produce a colour estimate',()=>{
  for(const value of [[90,,150,255],[90,NaN,150,255],[90,120,256,255],[90,120,150,-1],[90,120,150,1.5]])assert.equal(analyzeRgba(value),null);
  assert.deepEqual(analyzeRgba([90,120,150,255]).rgb,[90,120,150]);
+});
+
+
+test('source guard invalidates previous camera and photo sessions on every transition',()=>{
+ const guard=createSourceGuard();
+ const camera=guard.begin();
+ assert.equal(guard.isCurrent(camera),true);
+ const photo=guard.begin();
+ assert.equal(guard.isCurrent(camera),false);
+ assert.equal(guard.isCurrent(photo),true);
+ const ended=guard.invalidate();
+ assert.equal(guard.isCurrent(photo),false);
+ assert.equal(guard.isCurrent(ended),true);
+ const replacement=guard.begin();
+ assert.equal(guard.isCurrent(ended),false);
+ assert.equal(guard.isCurrent(replacement),true);
+});
+
+test('source guard ignores unknown and malformed generation tokens',()=>{
+ const guard=createSourceGuard();
+ assert.equal(guard.isCurrent(0),false);
+ assert.equal(guard.isCurrent('1'),false);
+ assert.equal(guard.isCurrent(NaN),false);
 });
