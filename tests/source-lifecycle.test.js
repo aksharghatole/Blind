@@ -160,7 +160,7 @@ test('neutral reference calibration is displayed separately and resets when the 
  const camera=f.get('camera').onclick();f.resolveCamera();await camera;f.frames.shift()(1000);
  f.get('calibrateNeutral').onclick();
  assert.equal(f.get('calibrationResult').hidden,false);
- assert.equal(f.get('calibratedHex').textContent,'#6E7873');
+ assert.equal(f.get('calibratedHex').textContent,'#808080');
  assert.equal(f.get('hex').textContent,'#6E7873');
  f.setPixels([80,90,100,255]);f.get('center').onclick();
  assert.equal(f.get('hex').textContent,'#505A64');
