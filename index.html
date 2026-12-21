@@ -49,7 +49,7 @@ function chip(name,hex,fn){const b=document.createElement('button');b.className=
 let sampleValid=false;
 // A source transition or unusable sample must never leave previous colours labelled as current.
 function invalidateSample(){
- sourceGuard.invalidate();sampleValid=false;lastRendered='';lastAnnounced='';currentName='';
+ sampleValid=false;lastRendered='';lastAnnounced='';currentName='';
  $('swatch').style.background='';for(const id of ['name','basicName','family','matchQuality','hex','rgb','hsl','cmyk'])$(id).textContent='—';
  $('matches').replaceChildren();renderAssist();
 }
@@ -64,7 +64,7 @@ function speakColour(auto=false){if(!requireSample())return;if(!window.BlindNati
 $('speak').onclick=()=>{if(mode==='camera'&&$('stableReading').checked){if(draw())sample(true);else invalidateSample()}speakColour()};$('stableReading').onchange=()=>{stabilityGate.reset();setQuality([])};$('autoSpeak').onchange=()=>{lastAnnounced='';if($('autoSpeak').checked)speakColour();else stopSpeech()};
 $('torch').onclick=async()=>{const track=stream?.getVideoTracks()[0];if(!track||mode!=='camera'||torchPending)return;const token={},next=!torchOn;torchPending=token;$('torch').disabled=true;try{await track.applyConstraints({advanced:[{torch:next}]});if(torchPending!==token)return;torchOn=next;$('torch').textContent=torchOn?'Flashlight on':'Flashlight off';$('torch').setAttribute('aria-pressed',String(torchOn))}catch(e){if(torchPending===token)status('Flashlight not available on this camera.')}finally{if(torchPending===token){torchPending=null;$('torch').disabled=false}}};
 $('clearView').onclick=()=>{++requestId;stop();still=null;mode='none';rect=null;controls();resetPalette();ctx.clearRect(0,0,canvas.width,canvas.height);setQuality([]);status('Image cleared. Ready for a new scan.')};
-function stop(){invalidateSample();stabilityGate.reset();stopSpeech();lastAnnounced='';torchOn=false;torchPending=null;$('torch').disabled=false;$('torch').hidden=true;$('torch').setAttribute('aria-pressed','false');$('torch').textContent='Flashlight off';if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;cancelAnimationFrame(frameId);$('camera').textContent='Open camera'}
+function stop(){sourceGuard.invalidate();invalidateSample();stabilityGate.reset();stopSpeech();lastAnnounced='';torchOn=false;torchPending=null;$('torch').disabled=false;$('torch').hidden=true;$('torch').setAttribute('aria-pressed','false');$('torch').textContent='Flashlight off';if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;cancelAnimationFrame(frameId);$('camera').textContent='Open camera'}
 function suspendCamera(){stopSpeech();const pending=cameraRequestId!==0&&cameraRequestId===requestId;if(pending)++requestId;if(!pending&&!stream&&mode!=='camera')return;stop();if(mode==='camera'){mode='none';rect=null;controls();resetPalette();setQuality([]);ctx.clearRect(0,0,canvas.width,canvas.height)}status('Camera stopped in background. Open camera to resume.')}
 function controls(){$('clearView').disabled=mode==='none';$('stageLabel').textContent=mode==='camera'?'● Live camera':mode==='photo'?'Still image':'Ready';$('placeholder').hidden=mode!=='none';$('cross').hidden=mode==='none';$('center').disabled=mode==='none';$('extract').disabled=mode==='none';$('freeze').disabled=mode!=='camera'}
 function resetPalette(){$('palette').replaceChildren();$('paletteHint').textContent='Discover up to eight prominent colours in the image.'}
