@@ -34,7 +34,7 @@
     return {
       begin(){return ++generation},
       invalidate(){return ++generation},
-      isCurrent(token){return Number.isInteger(token)&&token===generation}
+      isCurrent(token){return Number.isInteger(token)&&token>0&&token===generation}
     };
   }
   const api={analyzeRgba,createStabilityGate,createSourceGuard};root.BlindSampleQuality=api;
