@@ -32,7 +32,7 @@ test('an entirely transparent area has no colour estimate',()=>{
  assert.equal(analyzeRgba(Uint8ClampedArray.from([...px(0,0,0,0),...px(255,255,255,0)])),null);
 });
 
-test('stable reading gate accepts only after three similar samples',()=>{
+test('stability gate rejects oversized windows to keep memory bounded',()=>{\n assert.throws(()=>createStabilityGate(11,18),/between 2 and 10/);\n assert.throws(()=>createStabilityGate(1,18),/between 2 and 10/);\n});\n\ntest('stable reading gate accepts only after three similar samples',()=>{
  const gate=createStabilityGate(3,18);
  assert.equal(gate.push([90,120,150]),false);
  assert.equal(gate.push([95,117,152]),false);
