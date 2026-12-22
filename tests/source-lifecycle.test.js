@@ -178,3 +178,22 @@ test('neutral reference calibration rejects a strongly coloured live sample',asy
  assert.match(f.get('status').textContent,/Reference rejected/);
  await f.get('camera').onclick();
 });
+
+
+test('last accepted live colour remains valid and speakable while a replacement stabilizes',async()=>{
+ const f=fixture();f.get('stableReading').checked=true;
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ for(const time of [1000,2000,3000])f.frames.shift()(time);
+ assert.equal(f.run('sampleValid'),true);
+ assert.equal(f.get('hex').textContent,'#B44650');
+ const speechBefore=f.speech.length;
+ // A distinctly different frame starts a fresh stability window but must not
+ // invalidate the already accepted reading or make its manual speech action inert.
+ f.setPixels([20,180,70,255]);f.frames.shift()(4000);
+ assert.equal(f.get('hex').textContent,'#B44650');
+ assert.equal(f.run('sampleValid'),true);
+ assert.match(f.get('sampleQuality').textContent,/previous reading/);
+ f.get('speak').onclick();
+ assert.ok(f.speech.length>speechBefore);
+ await f.get('camera').onclick();
+});
