@@ -178,3 +178,11 @@ test('stable reading gate stays ready across a rolling window of steady frames',
  assert.equal(gate.push([141,118,152]),false);
  assert.equal(gate.push([142,119,153]),true);
 });
+
+test('stability gate supports the full ten-sample bound and rolls without growing',()=>{
+ const gate=createStabilityGate(10,18);
+ for(let i=0;i<9;i++)assert.equal(gate.push([90+i,120,150]),false);
+ assert.equal(gate.push([99,120,150]),true);
+ // A steady eleventh frame must keep the bounded rolling window ready.
+ assert.equal(gate.push([100,120,150]),true);
+});
