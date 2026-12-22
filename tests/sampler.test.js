@@ -32,6 +32,11 @@ test('an entirely transparent area has no colour estimate',()=>{
  assert.equal(analyzeRgba(Uint8ClampedArray.from([...px(0,0,0,0),...px(255,255,255,0)])),null);
 });
 
+test('stability gate rejects oversized windows to keep memory bounded',()=>{
+ assert.throws(()=>createStabilityGate(11,18),/between 2 and 10/);
+ assert.throws(()=>createStabilityGate(1,18),/between 2 and 10/);
+});
+
 test('stable reading gate accepts only after three similar samples',()=>{
  const gate=createStabilityGate(3,18);
  assert.equal(gate.push([90,120,150]),false);
@@ -172,4 +177,12 @@ test('stable reading gate stays ready across a rolling window of steady frames',
  assert.equal(gate.push([140,117,152]),false);
  assert.equal(gate.push([141,118,152]),false);
  assert.equal(gate.push([142,119,153]),true);
+});
+
+test('stability gate supports the full ten-sample bound and rolls without growing',()=>{
+ const gate=createStabilityGate(10,18);
+ for(let i=0;i<9;i++)assert.equal(gate.push([90+i,120,150]),false);
+ assert.equal(gate.push([99,120,150]),true);
+ // A steady eleventh frame must keep the bounded rolling window ready.
+ assert.equal(gate.push([100,120,150]),true);
 });

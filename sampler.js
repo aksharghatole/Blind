@@ -14,7 +14,7 @@
     return {rgb,deviation,warnings};
   }
   function createStabilityGate(required=3,maxDelta=18){
-    if(!Number.isInteger(required)||required<2)throw new RangeError('required must be an integer of at least 2');
+    if(!Number.isInteger(required)||required<2||required>10)throw new RangeError('required must be an integer between 2 and 10');
     if(!Number.isFinite(maxDelta)||maxDelta<0)throw new RangeError('maxDelta must be a non-negative number');
     let samples=[];
     return {
