@@ -69,6 +69,15 @@ test('reset clears a pending stable reading and invalid values are rejected',()=
  assert.equal(gate.push([NaN,120,150]),false);
 });
 
+test('detached push and reset methods preserve their stability gate',()=>{
+ const gate=createStabilityGate(2,18);
+ const {push,reset}=gate;
+ assert.equal(push([90,120,150]),false);
+ assert.equal(push([92,119,151]),true);
+ reset();
+ assert.equal(push([90,120,150]),false);
+ assert.equal(push([92,119,151]),true);
+});
 
 test('an incomplete RGB array invalidates the current stability streak',()=>{
  const gate=createStabilityGate(2,18);
@@ -79,12 +88,10 @@ test('an incomplete RGB array invalidates the current stability streak',()=>{
  assert.equal(gate.push([90,120,150]),true);
 });
 
-
 test('malformed channel values cannot produce a colour estimate',()=>{
  for(const value of [[90,,150,255],[90,NaN,150,255],[90,120,256,255],[90,120,150,-1],[90,120,150,1.5]])assert.equal(analyzeRgba(value),null);
  assert.deepEqual(analyzeRgba([90,120,150,255]).rgb,[90,120,150]);
 });
-
 
 test('source guard invalidates previous camera and photo sessions on every transition',()=>{
  const guard=createSourceGuard();
@@ -140,17 +147,13 @@ test('malformed calibration and sample inputs are rejected',()=>{
  assert.equal(applyNeutralCalibration([1,2,3],{gains:[1,NaN,1]}),null);
 });
 
-
 test('neutral calibration enforces the documented neutral and gain boundaries',()=>{
- // Channel spread of 24 is accepted; 25 is rejected.
  assert.ok(calibrateNeutralReference([120,144,132],128));
  assert.equal(calibrateNeutralReference([120,145,132],128),null);
- // A channel at 35 and a channel at 245 are permitted; values outside are not.
- assert.ok(calibrateNeutralReference([100,100,100],128)===null); // correction would exceed the gain cap
+ assert.ok(calibrateNeutralReference([100,100,100],128)===null);
  assert.ok(calibrateNeutralReference([196,196,196],160));
  assert.equal(calibrateNeutralReference([34,34,34],128),null);
  assert.equal(calibrateNeutralReference([246,246,246],128),null);
- // Gain limits are inclusive and a target outside the supported range is rejected.
  assert.ok(calibrateNeutralReference([160,160,160],128));
  assert.equal(calibrateNeutralReference([100,100,100],80),null);
 });
@@ -165,7 +168,6 @@ test('alpha-weighted sampling ignores transparent colour data and weights partia
  const expected=[(200+100*128/255)/(1+128/255),(100+50*128/255)/(1+128/255),(50+25*128/255)/(1+128/255)];
  result.rgb.forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-9));
 });
-
 
 test('stable reading gate stays ready across a rolling window of steady frames',()=>{
  const gate=createStabilityGate(3,18);
@@ -183,6 +185,5 @@ test('stability gate supports the full ten-sample bound and rolls without growin
  const gate=createStabilityGate(10,18);
  for(let i=0;i<9;i++)assert.equal(gate.push([90+i,120,150]),false);
  assert.equal(gate.push([99,120,150]),true);
- // A steady eleventh frame must keep the bounded rolling window ready.
  assert.equal(gate.push([100,120,150]),true);
 });
