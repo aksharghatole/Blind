@@ -243,3 +243,18 @@ test('freezing a calibrated camera frame drops the camera-only estimate and pres
  assert.equal(f.get('calibrationResult').hidden,true);
  assert.equal(f.get('resetCalibration').disabled,true);
 });
+
+test('neutral calibration rejects mixed pixels even when their average looks neutral',async()=>{
+ const f=fixture();
+ f.setPixels([80,80,80,255,160,160,160,255]);
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ f.frames.shift()(1000);
+ assert.equal(f.get('hex').textContent,'#787878');
+ assert.match(f.get('sampleQuality').textContent,/Mixed colours/);
+ f.get('calibrateNeutral').onclick();
+ assert.equal(f.get('calibrationResult').hidden,true);
+ assert.equal(f.get('resetCalibration').disabled,true);
+ assert.match(f.get('status').textContent,/uniform, well-lit area/);
+ assert.equal(f.get('hex').textContent,'#787878');
+ await f.get('camera').onclick();
+});
