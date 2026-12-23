@@ -17,17 +17,16 @@
     if(!Number.isInteger(required)||required<2||required>10)throw new RangeError('required must be an integer between 2 and 10');
     if(!Number.isFinite(maxDelta)||maxDelta<0)throw new RangeError('maxDelta must be a non-negative number');
     let samples=[];
-    return {
-      push(rgb){
-        if(!Array.isArray(rgb)||rgb.length!==3||[rgb[0],rgb[1],rgb[2]].some(v=>!Number.isFinite(v)||v<0||v>255)){this.reset();return false}
-        const sample=rgb.slice();
-        if(samples.some(previous=>sample.some((value,index)=>Math.abs(value-previous[index])>maxDelta)))samples=[sample];
-        else samples.push(sample);
-        if(samples.length>required)samples.shift();
-        return samples.length>=required;
-      },
-      reset(){samples=[]}
-    };
+    function reset(){samples=[];}
+    function push(rgb){
+      if(!Array.isArray(rgb)||rgb.length!==3||[rgb[0],rgb[1],rgb[2]].some(v=>!Number.isFinite(v)||v<0||v>255)){reset();return false;}
+      const sample=rgb.slice();
+      if(samples.some(previous=>sample.some((value,index)=>Math.abs(value-previous[index])>maxDelta)))samples=[sample];
+      else samples.push(sample);
+      if(samples.length>required)samples.shift();
+      return samples.length>=required;
+    }
+    return {push,reset};
   }
   // Build a bounded white-balance estimate from an explicitly selected matte neutral reference.
   // The raw camera sample is never mutated; callers must label corrected values separately.
