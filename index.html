@@ -73,6 +73,7 @@ function clearNeutralCalibration(){
 $('calibrateNeutral').onclick=()=>{
  if(mode!=='camera'){status('Open the live camera and point at a matte neutral reference first.');return}
  if(!draw()||!sample(true)){status('A valid live camera sample is required.');return}
+ if(qualityWarnings.length){status('Reference rejected. Choose a uniform, well-lit area without dark or clipped pixels, then sample again.');return}
  const calibration=BlindSampleQuality.calibrateNeutralReference(current,Number($('calibrationTarget').value||128));
  if(!calibration){status('Reference rejected. Use a matte neutral grey or white card without glare, clipping or strong colour cast.');return}
  neutralCalibration=calibration;renderCalibrationEstimate();$('resetCalibration').disabled=false;
