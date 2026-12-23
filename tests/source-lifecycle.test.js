@@ -229,3 +229,17 @@ test('live camera quality warning clears when lighting recovers',async()=>{
  assert.equal(f.get('sampleQuality').textContent,'');
  assert.equal(f.get('hex').textContent,'#78828C');
 });
+
+
+test('freezing a calibrated camera frame drops the camera-only estimate and preserves raw colour',async()=>{
+ const f=fixture();f.setPixels([110,120,115,255]);
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;f.frames.shift()(1000);
+ f.get('calibrateNeutral').onclick();
+ assert.equal(f.get('calibratedHex').textContent,'#808080');
+ assert.equal(f.get('hex').textContent,'#6E7873');
+ f.get('freeze').onclick();
+ assert.equal(f.run('mode'),'photo');
+ assert.equal(f.get('hex').textContent,'#6E7873');
+ assert.equal(f.get('calibrationResult').hidden,true);
+ assert.equal(f.get('resetCalibration').disabled,true);
+});
