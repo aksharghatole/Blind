@@ -258,3 +258,23 @@ test('neutral calibration rejects mixed pixels even when their average looks neu
  assert.equal(f.get('hex').textContent,'#787878');
  await f.get('camera').onclick();
 });
+
+
+test('stable reading never accepts dark or mixed samples',async()=>{
+ const f=fixture();f.get('stableReading').checked=true;f.get('autoSpeak').checked=true;
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ for(const time of [1000,2000,3000])f.frames.shift()(time);
+ assert.equal(f.get('hex').textContent,'#B44650');
+ f.setPixels([10,12,8,255]);
+ for(const time of [4000,5000,6000])f.frames.shift()(time);
+ assert.equal(f.get('hex').textContent,'#B44650');
+ assert.match(f.get('sampleQuality').textContent,/very dark/i);
+ assert.match(f.get('sampleQuality').textContent,/Improve the lighting/);
+ f.setPixels([120,130,140,255]);
+ f.frames.shift()(7000);f.frames.shift()(8000);
+ assert.equal(f.get('hex').textContent,'#B44650');
+ f.frames.shift()(9000);
+ assert.equal(f.get('hex').textContent,'#78828C');
+ assert.equal(f.get('sampleQuality').textContent,'');
+ await f.get('camera').onclick();
+});
