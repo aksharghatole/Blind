@@ -214,3 +214,18 @@ test('resetting neutral calibration restores the raw reading immediately',async(
  assert.equal(f.get('calibrationResult').hidden,true);
  await f.get('camera').onclick();
 });
+
+
+test('live camera quality warning clears when lighting recovers',async()=>{
+ const f=fixture();
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ f.frames.shift()(1000);
+ assert.equal(f.get('sampleQuality').textContent,'');
+ f.setPixels([10,12,8,255]);
+ f.frames.shift()(2000);
+ assert.match(f.get('sampleQuality').textContent,/very dark/i);
+ f.setPixels([120,130,140,255]);
+ f.frames.shift()(3000);
+ assert.equal(f.get('sampleQuality').textContent,'');
+ assert.equal(f.get('hex').textContent,'#78828C');
+});
