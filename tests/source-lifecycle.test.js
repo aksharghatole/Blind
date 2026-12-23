@@ -197,3 +197,20 @@ test('last accepted live colour remains valid and speakable while a replacement 
  assert.ok(f.speech.length>speechBefore);
  await f.get('camera').onclick();
 });
+
+
+test('resetting neutral calibration restores the raw reading immediately',async()=>{
+ const f=fixture();f.setPixels([110,120,115,255]);
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;f.frames.shift()(1000);
+ f.get('calibrateNeutral').onclick();
+ assert.equal(f.get('calibratedHex').textContent,'#808080');
+ assert.equal(f.get('hex').textContent,'#6E7873');
+ f.get('resetCalibration').onclick();
+ assert.equal(f.get('calibrationResult').hidden,true);
+ assert.equal(f.get('resetCalibration').disabled,true);
+ assert.equal(f.get('hex').textContent,'#6E7873');
+ f.setPixels([80,90,100,255]);f.get('center').onclick();
+ assert.equal(f.get('hex').textContent,'#505A64');
+ assert.equal(f.get('calibrationResult').hidden,true);
+ await f.get('camera').onclick();
+});
