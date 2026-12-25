@@ -198,3 +198,18 @@ test('stability gate measures combined RGB movement, not independent channel lim
  assert.equal(gate.push([101,131,161]),false);
  assert.equal(gate.push([102,130,160]),true);
 });
+
+
+test('mostly transparent regions warn when the estimate is based on too little visible image area',()=>{
+ const pixels=[...px(90,120,150),...Array.from({length:9},()=>px(255,0,0,0)).flat()];
+ const result=analyzeRgba(Uint8ClampedArray.from(pixels));
+ assert.ok(result);
+ assert.equal(result.coverage,.1);
+ assert.ok(result.warnings.some(w=>w.includes('transparent')));
+});
+
+test('half-visible sampling regions remain usable without a transparency warning',()=>{
+ const result=analyzeRgba(Uint8ClampedArray.from([...px(90,120,150),...px(255,0,0,0)]));
+ assert.equal(result.coverage,.5);
+ assert.equal(result.warnings.some(w=>w.includes('transparent')),false);
+});

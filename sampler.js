@@ -5,13 +5,14 @@
     let total=0,dark=0,clipped=0;const sum=[0,0,0];
     for(let i=0;i+3<data.length;i+=4){const a=data[i+3]/255;if(!a)continue;const r=data[i],g=data[i+1],b=data[i+2];sum[0]+=r*a;sum[1]+=g*a;sum[2]+=b*a;total+=a;const luminance=.2126*r+.7152*g+.0722*b;if(luminance<=28)dark+=a;if(Math.max(r,g,b)>=250)clipped+=a;}
     if(!total)return null;
-    const rgb=sum.map(v=>v/total);let variance=0;
+    const rgb=sum.map(v=>v/total),coverage=total/(data.length/4);let variance=0;
     for(let i=0;i+3<data.length;i+=4){const a=data[i+3]/255;if(!a)continue;for(let c=0;c<3;c++)variance+=a*(data[i+c]-rgb[c])**2/3;}
     const deviation=Math.sqrt(variance/total),warnings=[];
+    if(coverage<.5)warnings.push('Most of this sampling area is transparent. Choose a more solid part of the image.');
     if(dark/total>=.6)warnings.push('This sample is very dark. Add light or point at a brighter area.');
     if(clipped/total>=.15)warnings.push('Highlights are clipped. Reduce glare or point away from reflections.');
     if(deviation>=40)warnings.push('Mixed colours in the sampling area. Try a smaller area or tap a more uniform spot.');
-    return {rgb,deviation,warnings};
+    return {rgb,deviation,coverage,warnings};
   }
   function createStabilityGate(required=3,maxDelta=18){
     if(!Number.isInteger(required)||required<2||required>10)throw new RangeError('required must be an integer between 2 and 10');
