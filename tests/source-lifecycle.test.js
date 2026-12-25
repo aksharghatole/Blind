@@ -351,3 +351,24 @@ test('starting the camera invalidates a photo that is still decoding',async()=>{
  assert.equal(f.run('mode'),'camera');
  assert.equal(f.get('camera').textContent,'Stop camera');
 });
+
+
+test('camera track ending during pending flashlight setup cannot restore stale torch state',async()=>{
+ const f=fixture();let finishTorch,requests=0;
+ f.track.getCapabilities=()=>({torch:true});
+ f.track.applyConstraints=()=>{requests++;return new Promise(resolve=>finishTorch=resolve)};
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ assert.equal(f.get('torch').hidden,false);
+ const pending=f.get('torch').onclick();
+ assert.equal(f.get('torch').disabled,true);
+ f.endCamera();
+ assert.equal(f.run('mode'),'none');
+ assert.equal(f.get('torch').hidden,true);
+ assert.equal(f.get('torch').disabled,false);
+ finishTorch();await pending;
+ assert.equal(requests,1);
+ assert.equal(f.get('torch').hidden,true);
+ assert.equal(f.get('torch').disabled,false);
+ assert.equal(f.get('torch').textContent,'Flashlight off');
+ assert.equal(f.run('torchOn'),false);
+});
