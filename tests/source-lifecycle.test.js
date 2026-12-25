@@ -305,6 +305,21 @@ test('manual speech includes current live sampling warnings for accessible guida
 });
 
 
+
+test('manual speech includes low-visible-coverage warnings for live samples',async()=>{
+ const f=fixture();
+ f.get('sample').value='3';
+ f.setPixels([90,120,150,255,...Array.from({length:9},()=>[255,0,0,0]).flat()]);
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ f.frames.shift()(1000);
+ assert.match(f.get('sampleQuality').textContent,/transparent/i);
+ f.get('speak').onclick();
+ assert.match(f.speech.at(-1),/Sampling warning/i);
+ assert.match(f.speech.at(-1),/transparent/i);
+ await f.get('camera').onclick();
+});
+
+
 test('latest selected photo wins when image decodes finish out of order',async()=>{
  const f=fixture();
  const older=f.get('photo').onchange({target:{files:[{name:'older.png'}]}});
