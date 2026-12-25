@@ -284,3 +284,22 @@ test('stable reading never accepts dark or mixed samples',async()=>{
  assert.equal(f.get('sampleQuality').textContent,'');
  await f.get('camera').onclick();
 });
+
+ 
+test('manual speech includes current live sampling warnings for accessible guidance',async()=>{
+ const f=fixture();
+ const camera=f.get('camera').onclick();f.resolveCamera();await camera;
+ f.frames.shift()(1000);
+ f.setPixels([10,12,8,255]);
+ f.frames.shift()(2000);
+ assert.match(f.get('sampleQuality').textContent,/very dark/i);
+ f.get('speak').onclick();
+ assert.match(f.speech.at(-1),/Sampling warning/i);
+ assert.match(f.speech.at(-1),/very dark/i);
+ f.setPixels([120,130,140,255]);
+ f.frames.shift()(3000);
+ assert.equal(f.get('sampleQuality').textContent,'');
+ f.get('speak').onclick();
+ assert.doesNotMatch(f.speech.at(-1),/Sampling warning/i);
+ await f.get('camera').onclick();
+});
