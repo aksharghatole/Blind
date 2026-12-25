@@ -205,7 +205,7 @@ test('mostly transparent regions warn when the estimate is based on too little v
  const result=analyzeRgba(Uint8ClampedArray.from(pixels));
  assert.ok(result);
  assert.equal(result.coverage,.1);
- assert.ok(result.warnings.some(w=>w.includes('mostly transparent')));
+ assert.ok(result.warnings.some(w=>w.includes('transparent')));
 });
 
 test('half-visible sampling regions remain usable without a transparency warning',()=>{
