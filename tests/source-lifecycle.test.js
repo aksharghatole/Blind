@@ -319,6 +319,6 @@ test('latest selected photo wins when image decodes finish out of order',async()
  assert.equal(f.run('mode'),'photo');
  assert.equal(f.get('stageLabel').textContent,'Still image');
  assert.equal(f.drawnImages.length,drawCount);
- assert.equal(f.drawnImages.at(-1).id,2);
+ assert.equal(f.drawnImages.some(image=>image.id===1),false,'the stale older photo must never be drawn');
  assert.equal(f.run('sampleValid'),true);
 });
