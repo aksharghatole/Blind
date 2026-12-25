@@ -12,7 +12,7 @@ test('sampling ignores transparent pixels and weights partial alpha',()=>{
 test('large uniform and mixed samples retain quality flags',()=>{
   const pixels=new Uint8ClampedArray(31*31*4);
   for(let i=0;i<pixels.length;i+=4)pixels.set([90,110,130,255],i);
-  assert.deepEqual(analyzeRgba(pixels),{rgb:[90,110,130],deviation:0,warnings:[]});
+  assert.deepEqual(analyzeRgba(pixels),{rgb:[90,110,130],deviation:0,coverage:1,warnings:[]});
   for(let i=0;i<pixels.length;i+=8)pixels.set([255,255,255,255],i);
   const mixed=analyzeRgba(pixels);
   assert.ok(mixed.warnings.some(w=>w.includes('Mixed colours')));
