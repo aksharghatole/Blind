@@ -9,9 +9,9 @@ const sampleQuality = require('../sampler.js');
 // Execute the actual inline app in a minimal deterministic DOM. Camera, photo, canvas
 // pixels and speech are synthetic; this is not a physical-device test.
 function fixture(){
- const ids=new Map(), speech=[], stopped=[], frames=[];
- let pixels=new Uint8ClampedArray([180,70,80,255]), resolveCamera, rejectCamera, resolvePhoto;const trackListeners={};
- const context2d={clearRect(){},fillRect(){},drawImage(){},getImageData(){return {data:pixels}}};
+ const ids=new Map(), speech=[], stopped=[], frames=[],photoResolvers=[],drawnImages=[];
+ let pixels=new Uint8ClampedArray([180,70,80,255]), resolveCamera, rejectCamera;const trackListeners={};
+ const context2d={clearRect(){},fillRect(){},drawImage(image){drawnImages.push(image)},getImageData(){return {data:pixels}}};
  function element(){
   return {textContent:'',value:'',style:{},hidden:false,checked:false,children:[],
    append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},
@@ -30,7 +30,7 @@ function fixture(){
   window:{addEventListener(){},BlindNative:native},BlindNative:native,BlindSampleQuality:sampleQuality,
   localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame(fn){frames.push(fn);return frames.length},
   cancelAnimationFrame(){},devicePixelRatio:1,URL:{createObjectURL:()=> 'blob:photo',revokeObjectURL(){}},
-  Image:class{constructor(){this.naturalWidth=this.naturalHeight=100}decode(){return new Promise(r=>resolvePhoto=r)}},
+  Image:class{constructor(){this.naturalWidth=this.naturalHeight=100;this.id=photoResolvers.length+1}decode(){return new Promise(r=>photoResolvers.push(r))}},
   console,Date
  });
  for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)){
@@ -39,7 +39,7 @@ function fixture(){
  }
  return {get,speech,stopped,frames,ctx,setPixels:v=>pixels=new Uint8ClampedArray(v),
   track,endCamera:()=>{for(const fn of trackListeners.ended||[])fn()},resolveCamera:()=>resolveCamera(stream),denyCamera:()=>rejectCamera(Object.assign(Error('denied'),{name:'NotAllowedError'})),
-  resolvePhoto:()=>resolvePhoto(),run:s=>vm.runInContext(s,ctx)};
+  resolvePhoto:(index=0)=>photoResolvers[index]?.(),drawnImages,run:s=>vm.runInContext(s,ctx)};
 }
 test('camera permission denial clears previous readings and blocks speech and garment capture',async()=>{
  const f=fixture();
@@ -302,4 +302,23 @@ test('manual speech includes current live sampling warnings for accessible guida
  f.get('speak').onclick();
  assert.doesNotMatch(f.speech.at(-1),/Sampling warning/i);
  await f.get('camera').onclick();
+});
+
+
+test('latest selected photo wins when image decodes finish out of order',async()=>{
+ const f=fixture();
+ const older=f.get('photo').onchange({target:{files:[{name:'older.png'}]}});
+ const newer=f.get('photo').onchange({target:{files:[{name:'newer.png'}]}});
+ f.resolvePhoto(1);
+ await newer;
+ assert.equal(f.run('mode'),'photo');
+ assert.ok(f.drawnImages.some(image=>image.id===2));
+ const drawCount=f.drawnImages.length;
+ f.resolvePhoto(0);
+ await older;
+ assert.equal(f.run('mode'),'photo');
+ assert.equal(f.get('stageLabel').textContent,'Still image');
+ assert.equal(f.drawnImages.length,drawCount);
+ assert.equal(f.drawnImages.at(-1).id,2);
+ assert.equal(f.run('sampleValid'),true);
 });
