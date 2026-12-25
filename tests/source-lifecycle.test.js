@@ -322,3 +322,17 @@ test('latest selected photo wins when image decodes finish out of order',async()
  assert.equal(f.drawnImages.some(image=>image.id===1),false,'the stale older photo must never be drawn');
  assert.equal(f.run('sampleValid'),true);
 });
+
+test('starting the camera invalidates a photo that is still decoding',async()=>{
+ const f=fixture();
+ const photo=f.get('photo').onchange({target:{files:[{name:'stale.png'}]}});
+ const camera=f.get('camera').onclick();
+ f.resolvePhoto(0);
+ await photo;
+ assert.equal(f.run('mode'),'none');
+ assert.equal(f.drawnImages.length,0,'a photo superseded by camera startup must not draw');
+ f.resolveCamera();
+ await camera;
+ assert.equal(f.run('mode'),'camera');
+ assert.equal(f.get('camera').textContent,'Stop camera');
+});
