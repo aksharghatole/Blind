@@ -187,3 +187,14 @@ test('stability gate supports the full ten-sample bound and rolls without growin
  assert.equal(gate.push([99,120,150]),true);
  assert.equal(gate.push([100,120,150]),true);
 });
+
+
+test('stability gate measures combined RGB movement, not independent channel limits',()=>{
+ const gate=createStabilityGate(3,18);
+ assert.equal(gate.push([90,120,150]),false);
+ assert.equal(gate.push([90,120,150]),false);
+ // Each channel moves by less than 18, but the combined RGB distance exceeds 18.
+ assert.equal(gate.push([101,131,161]),false);
+ assert.equal(gate.push([101,131,161]),false);
+ assert.equal(gate.push([102,130,160]),true);
+});
